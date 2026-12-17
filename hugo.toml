@@ -82,3 +82,9 @@ weight = 50
 [outputs]
 
 home = ["HTML", "RSS", "JSON"]
+
+[[menu.main]]
+identifier = "tutoring"
+name = "線上教學"
+url = "/tutoring/"
+weight = 60

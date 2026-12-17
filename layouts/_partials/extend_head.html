@@ -149,6 +149,14 @@ document.addEventListener("DOMContentLoaded", function () {
 {
   text: "所謂的『卓越』是百分百發揮自己的潛力，而所謂的『平庸』則是任憑自己的潛力隨時間枯萎凋零",
   author: "網路作家馬修.肯特"
+},
+{
+  text: "權力不會使人墮落，然而傻瓜如果成了有權勢的人，就會使權力腐敗",
+  author: "蕭伯納（George Bernard Shaw）"
+},
+{
+  text: "數學發明的推動力不是推理，而是想像力",
+  author: "奧格思德斯-笛摩根 "
 }
   ];
 
@@ -165,7 +173,8 @@ document.addEventListener("DOMContentLoaded", function () {
     quoteBox.style.opacity = "0";
 
     setTimeout(function () {
-      index = (index + 1) % quotes.length;
+      const step = 1 + Math.floor(Math.random() * (quotes.length - 1));
+index = (index + step) % quotes.length;
       quoteBox.innerHTML =
         `「${quotes[index].text}」<br><span>— ${quotes[index].author}</span>`;
       quoteBox.style.opacity = "1";
@@ -317,7 +326,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </style>
 
 <script>
-  if (localStorage.getItem('mathman_owner') !== '1') {
+  if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && localStorage.getItem('mathman_owner') !== '1') {
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=G-CCYERZFTBV';
