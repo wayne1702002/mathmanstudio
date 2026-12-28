@@ -37,7 +37,15 @@
     {{- else }}{{ .Content }}{{ end }}
   </div>
   {{- end }}
-
+{{ if eq .Section "posts" }}
+<div style="margin: 40px 0; padding: 20px 0; border-top: 1px solid #888;">
+    如果您覺得本文對您有幫助，歡迎贊助本站持續營運。
+    <br><br>
+   <a href="https://p.ecpay.com.tw/2EC1C52" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">
+        <strong>點此前往綠界付款贊助</strong>
+    </a>
+</div>
+{{ end }}
   {{- partial "extend_post_content.html" . }}
 
   <footer class="post-footer">
