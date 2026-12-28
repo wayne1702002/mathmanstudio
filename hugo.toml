@@ -88,3 +88,11 @@ identifier = "tutoring"
 name = "線上教學"
 url = "/tutoring/"
 weight = 60
+
+[[menu.main]]
+identifier = "support"
+name = "內容贊助"
+url = "/support/"
+weight = 65
+[markup.goldmark.renderer]
+unsafe = true
