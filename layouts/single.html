@@ -18,6 +18,10 @@
     {{- if not (.Param "hideMeta") }}
     <div class="post-meta">
       {{- partial "post_meta.html" . -}}
+      {{- if eq .Section "posts" }}
+      <span style="white-space: nowrap;">&nbsp;·&nbsp; 瀏覽 <span class="waline-pageview-count">—</span> 次</span>
+      <span style="white-space: nowrap;">&nbsp;·&nbsp; 留言 <span class="waline-comment-count">—</span> 則</span>
+      {{- end }}
       {{- partial "translation_list.html" . -}}
       {{- partial "edit_post.html" . -}}
       {{- partial "post_canonical.html" . -}}
@@ -71,10 +75,15 @@
   <h2 style="margin-bottom: 20px;">留言討論</h2>
   <div id="waline"></div>
 </div>
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@3.18.0/dist/waline.css">
-<script type="module">
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@3.18.0/dist/waline.css"><script type="module">
   import { init } from 'https://unpkg.com/@waline/client@3.18.0/dist/waline.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@3.18.0/dist/pageview.js';
   function mountComments() {
+    pageviewCount({
+      serverURL: 'https://mathmanstudio-comments.vercel.app',
+      path: decodeURIComponent(window.location.pathname),
+      update: ['mathmanstudio.com', 'www.mathmanstudio.com'].includes(window.location.hostname),
+    });
     init({
       el: '#waline',
       serverURL: 'https://mathmanstudio-comments.vercel.app',
@@ -83,6 +92,7 @@
       login: 'enable',
       meta: ['nick', 'mail'],
       requiredMeta: ['nick'],
+      comment: true,
     });
   }
   // Mount after the page's KaTeX auto-render and other initial DOM updates.
