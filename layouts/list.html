@@ -190,6 +190,123 @@
 
 {{- end }}
 
+
+{{- if and .IsHome (eq $paginator.PageNumber 1) }}
+<section id="home-community" style="margin: 30px 0; padding-top: 20px; border-top: 1px solid var(--border);">
+  <style>
+    #home-community .community-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px;}
+    #home-community h2 {font-size:20px; margin:0 0 12px;}
+    #home-community ol, #home-community ul {list-style:none; padding:0; margin:0;}
+    #home-community li {padding:9px 0; border-bottom:1px solid var(--border); line-height:1.55; overflow-wrap:anywhere;}
+    #home-community a {color:var(--primary); text-decoration:none;}
+    #home-community a:hover {text-decoration:underline;}
+    #home-community small {display:block; color:var(--secondary); font-size:13px; margin-top:3px;}
+    #home-community .community-status {font-size:14px; color:var(--secondary);}
+    @media (max-width:600px) {#home-community .community-grid {grid-template-columns:1fr; gap:24px;}}
+  </style>
+  <div class="community-grid">
+    <div>
+      <h2>熱門文章</h2>
+      <ol id="home-popular" aria-live="polite"><li class="community-status">載入中…</li></ol>
+    </div>
+    <div>
+      <h2>最新留言</h2>
+      <ul id="home-recent" aria-live="polite"><li class="community-status">載入中…</li></ul>
+    </div>
+  </div>
+  <div id="home-article-data" hidden>
+    {{- range where $pages "Section" "posts" }}
+    <span class="waline-pageview-count" data-path="{{ .RelPermalink }}" data-article-title="{{ .Title }}">—</span>
+    {{- end }}
+  </div>
+</section>
+<script type="module">
+  const panel = document.querySelector('#home-community');
+  const serverURL = 'https://mathmanstudio-comments.vercel.app';
+  const data = document.querySelector('#home-article-data');
+  const items = Array.from(data.querySelectorAll('.waline-pageview-count'));
+  const popular = document.querySelector('#home-popular');
+  const recent = document.querySelector('#home-recent');
+  const safePath = value => { try { return decodeURIComponent(value); } catch { return value; } };
+  items.forEach(item => { item.dataset.path = safePath(item.dataset.path); });
+  const byPath = new Map(items.map(item => [item.dataset.path, item]));
+  function status(list, message) {
+    const li = document.createElement('li');
+    li.className = 'community-status';
+    li.textContent = message;
+    list.replaceChildren(li);
+  }
+  function makeLink(item) {
+    const a = document.createElement('a');
+    a.href = item.dataset.path;
+    a.textContent = item.dataset.articleTitle;
+    return a;
+  }
+  function count(item) {
+    const value = item.textContent.trim().replaceAll(',', '');
+    return /^\d+$/.test(value) ? Number(value) : null;
+  }
+  function renderPopular() {
+    const ranked = items.filter(item => count(item) > 0).sort((a,b) => count(b) - count(a)).slice(0,5);
+    if (!ranked.length) {
+      if (items.every(item => count(item) !== null)) status(popular, '尚無瀏覽紀錄。');
+      return;
+    }
+    popular.replaceChildren(...ranked.map(item => {
+      const li = document.createElement('li');
+      const meta = document.createElement('small');
+      meta.textContent = count(item).toLocaleString('zh-TW') + ' 次瀏覽';
+      li.append(makeLink(item), meta);
+      return li;
+    }));
+  }
+  async function loadPopular() {
+    const observer = new MutationObserver(() => {
+      renderPopular();
+      if (items.every(item => count(item) !== null)) observer.disconnect();
+    });
+    observer.observe(data, {subtree:true,childList:true,characterData:true});
+    try {
+      const { pageviewCount } = await import('https://unpkg.com/@waline/client@3.18.0/dist/pageview.js');
+      pageviewCount({serverURL, path:'/', update:false});
+      setTimeout(() => {
+        observer.disconnect();
+        renderPopular();
+        if (!items.some(item => count(item) !== null)) status(popular, '暫時無法載入瀏覽量。');
+      }, 15000);
+    } catch { observer.disconnect(); status(popular, '暫時無法載入瀏覽量。'); }
+  }
+  async function loadRecent() {
+    try {
+      const response = await fetch(serverURL + '/api/comment?type=recent&count=5');
+      const result = await response.json();
+      if (!response.ok || result.errno !== 0 || !Array.isArray(result.data)) throw new Error('comment API');
+      const entries = result.data.filter(c => byPath.has(safePath(c.url || c.path || '')));
+      if (!entries.length) { status(recent, '目前還沒有留言。'); return; }
+      recent.replaceChildren(...entries.map(c => {
+        const li = document.createElement('li');
+        const excerpt = document.createElement('div');
+        const template = document.createElement('template');
+        template.innerHTML = String(c.comment || '');
+        const words = template.content.textContent.trim().replace(/\s+/g, ' ');
+        excerpt.textContent = String(c.nick || '訪客') + '：' + Array.from(words).slice(0,60).join('') + (Array.from(words).length > 60 ? '…' : '');
+        const meta = document.createElement('small');
+        meta.append(makeLink(byPath.get(safePath(c.url || c.path || ''))));
+        li.append(excerpt, meta);
+        return li;
+      }));
+    } catch { status(recent, '暫時無法載入留言。'); }
+  }
+  function start() { loadPopular(); loadRecent(); }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); start(); }
+    }, {rootMargin:'200px'});
+    observer.observe(panel);
+  } else { start(); }
+</script>
+{{- end }}
+
 {{- end }}{{/* end profileMode */}}
 
 {{- end }}{{- /* end main */ -}}
