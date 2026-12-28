@@ -66,6 +66,34 @@
   {{- if (.Param "comments") }}
   {{- partial "comments.html" . }}
   {{- end }}
+{{ if eq .Section "posts" }}
+<div style="margin: 40px 0;">
+  <h2 style="margin-bottom: 20px;">留言討論</h2>
+  <div id="waline"></div>
+</div>
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@3.18.0/dist/waline.css">
+<script type="module">
+  import { init } from 'https://unpkg.com/@waline/client@3.18.0/dist/waline.js';
+  function mountComments() {
+    init({
+      el: '#waline',
+      serverURL: 'https://mathmanstudio-comments.vercel.app',
+      path: decodeURIComponent(window.location.pathname),
+      lang: 'zh-TW',
+      login: 'enable',
+      meta: ['nick', 'mail'],
+      requiredMeta: ['nick'],
+    });
+  }
+  // Mount after the page's KaTeX auto-render and other initial DOM updates.
+  if (document.readyState === 'complete') {
+    mountComments();
+  } else {
+    window.addEventListener('load', mountComments, { once: true });
+  }
+</script>
+{{ end }}
+
 <!-- 相關文章 -->
 {{ $currentPage := . }}
 {{ $items := slice }}
