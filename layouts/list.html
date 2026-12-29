@@ -71,7 +71,7 @@
   if(randomPaths.length){
     randomWrap.hidden=false;
     document.getElementById('home-random-post').addEventListener('click',()=>{
-      window.location.assign(randomPaths[Math.floor(Math.random()*randomPaths.length)]);
+      window.open(randomPaths[Math.floor(Math.random()*randomPaths.length)], '_blank', 'noopener');
     });
   }
 </script>
