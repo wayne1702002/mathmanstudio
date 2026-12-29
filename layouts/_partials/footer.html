@@ -1,5 +1,9 @@
 {{- if not (.Param "hideFooter") }}
 <footer class="footer">
+<div style="margin-bottom: 10px; text-align: center;">
+<a href="mailto:wayne-170@hotmail.com">📧 Email 聯絡我：Ｗayne-170@hotmail.com</a>
+</div>
+
     {{- if not site.Params.footer.hideCopyright }}
         {{- if site.Copyright }}
         <span>{{ site.Copyright | markdownify }}</span>
@@ -22,10 +26,6 @@
     */}}
     
 <span><a href="/rss/">RSS 訂閱</a></span>
-
-<div style="margin-top: 10px; text-align: center;">
-<a href="mailto:wayne-170@hotmail.com">📧 Email 聯絡我：Ｗayne-170@hotmail.com</a>
-</div>
 
 </footer>
 {{- end }}
