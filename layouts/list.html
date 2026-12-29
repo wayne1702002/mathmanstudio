@@ -51,6 +51,32 @@
 {{- partial "home_info.html" . }}
 {{- end }}
 
+{{- if and .IsHome (eq $paginator.PageNumber 1) }}
+<div id="home-random-wrap" hidden>
+  <button type="button" id="home-random-post">
+    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3c5 0 7 10 12 10h3M17 13l4 4-4 4M3 17h3c2 0 3-1 4-3M14 9c1-1 2-2 4-2h3M17 3l4 4-4 4"/></svg>
+    隨機閱讀一篇文章
+  </button>
+</div>
+<style>
+  #home-random-wrap {display:flex;justify-content:center;margin:0 0 24px;}
+  #home-random-wrap[hidden] {display:none;}
+  #home-random-post {display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);border-radius:8px;background:var(--entry);color:var(--primary);font-size:15px;font-weight:500;padding:10px 18px;cursor:pointer;}
+  #home-random-post:hover {border-color:var(--secondary);}
+  #home-random-post:focus-visible {outline:2px solid #4384df;outline-offset:3px;}
+</style>
+<script type="module">
+  const randomWrap=document.getElementById('home-random-wrap');
+  const randomPaths=[...new Set(Array.from(document.querySelectorAll('#home-article-data [data-path]'),item=>item.dataset.path).filter(path=>path && path.startsWith('/posts/')))];
+  if(randomPaths.length){
+    randomWrap.hidden=false;
+    document.getElementById('home-random-post').addEventListener('click',()=>{
+      window.location.assign(randomPaths[Math.floor(Math.random()*randomPaths.length)]);
+    });
+  }
+</script>
+{{- end }}
+
 {{- $term := .Data.Term }}
 {{- if not .IsHome }}
 
