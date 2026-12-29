@@ -1,5 +1,46 @@
 {{- define "main" }}
 
+{{- if and (eq .Section "posts") .Content }}
+<div id="article-reading-progress" role="progressbar" aria-label="文章閱讀進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="article-reading-fill"></div>
+  <span id="article-reading-label" aria-hidden="true">0%</span>
+</div>
+<style>
+  #article-reading-progress{position:fixed;top:0;left:0;right:0;height:4px;background:var(--border);z-index:999;pointer-events:none;}
+  #article-reading-fill{height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:#4384df;}
+  #article-reading-label{position:absolute;top:8px;right:9px;background:var(--entry);color:var(--secondary);border:1px solid var(--border);border-radius:5px;padding:2px 6px;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.4;}
+  @media print{#article-reading-progress{display:none;}}
+</style>
+<script type="module">
+  const progress=document.getElementById('article-reading-progress');
+  const fill=document.getElementById('article-reading-fill');
+  const label=document.getElementById('article-reading-label');
+  const content=document.querySelector('.post-single .post-content');
+  if(content){
+    let pending=false, previous=-1;
+    function update(){
+      pending=false;
+      const top=Math.max(0,window.scrollY);
+      const end=Math.max(0,window.scrollY+content.getBoundingClientRect().bottom-window.innerHeight);
+      const value=end===0?100:Math.round(100*Math.min(1,top/end));
+      if(value!==previous){
+        previous=value;
+        fill.style.transform='scaleX('+(value/100)+')';
+        label.textContent=value+'%';
+        progress.setAttribute('aria-valuenow',String(value));
+      }
+    }
+    function schedule(){if(!pending){pending=true;requestAnimationFrame(update);}}
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('resize',schedule,{passive:true});
+    window.addEventListener('load',schedule,{once:true});
+    if('ResizeObserver' in window)new ResizeObserver(schedule).observe(content);
+    if(document.fonts)document.fonts.ready.then(schedule);
+    update();
+  }else{progress.hidden=true;}
+</script>
+{{- end }}
+
 <article class="post-single">
   <header class="post-header">
     {{ partial "breadcrumbs.html" . }}
