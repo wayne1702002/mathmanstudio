@@ -75,7 +75,21 @@
   <h2 style="margin-bottom: 20px;">留言討論</h2>
   <div id="waline"></div>
 </div>
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@3.18.0/dist/waline.css"><script type="module">
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@3.18.0/dist/waline.css">
+<style>
+  #waline .wl-reaction { border: 1px solid var(--border, #e5e7eb); border-radius: 16px; padding: 16px 12px; }
+  #waline .wl-reaction-title { text-align: center; font-size: 20px; font-weight: 700; margin: 0 0 12px; }
+  #waline .wl-reaction-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; }
+  #waline .wl-reaction-item { width: 100%; min-width: 0; padding: 4px 0; border-radius: 8px; align-items: center; }
+  #waline .wl-reaction-img { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+  #waline .wl-reaction-img img { width: 44px; height: 44px; object-fit: contain; }
+  #waline .wl-reaction-votes { position: static; transform: none; border: 0; background: transparent; width: auto; height: auto; padding: 0; font-size: 14px; line-height: 1.5; font-weight: 400; color: var(--secondary, #777); }
+  #waline .wl-reaction-text { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  #waline .wl-reaction-item[aria-pressed="true"] { outline: 1px solid var(--waline-theme-color, #27ae60); }
+  #waline .wl-reaction-item:focus-visible { outline: 2px solid var(--waline-theme-color, #27ae60); outline-offset: 2px; }
+  @media (max-width: 520px) { #waline .wl-reaction-list { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; } }
+</style>
+<script type="module">
   import { init } from 'https://unpkg.com/@waline/client@3.18.0/dist/waline.js';
   import { pageviewCount } from 'https://unpkg.com/@waline/client@3.18.0/dist/pageview.js';
   function mountComments() {
@@ -93,7 +107,20 @@
       meta: ['nick', 'mail'],
       requiredMeta: ['nick'],
       comment: true,
-      reaction: true,
+      reaction: ['👍', '❤️', '💡', '😮', '🤔', '😵'].map(emoji =>
+        'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><text x="40" y="60" text-anchor="middle" font-size="59" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">' + emoji + '</text></svg>'
+        )
+      ),
+      locale: {
+        reactionTitle: '你認為這篇文章怎麼樣？',
+        reaction0: '實用',
+        reaction1: '喜歡',
+        reaction2: '學到了',
+        reaction3: '有趣',
+        reaction4: '有疑問',
+        reaction5: '太難了',
+      },
     });
   }
   // Mount after the page's KaTeX auto-render and other initial DOM updates.
