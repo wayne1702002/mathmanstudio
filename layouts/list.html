@@ -192,6 +192,94 @@
 
 
 {{- if and .IsHome (eq $paginator.PageNumber 1) }}
+<section id="home-traffic" aria-labelledby="home-traffic-title">
+  <style>
+    #home-traffic{margin:30px 0;padding:22px;border:1px solid var(--border);border-radius:12px;background:var(--entry);}
+    #home-traffic h2{font-size:20px;margin:0 0 16px;}
+    #home-traffic .traffic-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px;}
+    #home-traffic .traffic-metric{padding:14px;border:1px solid var(--border);border-radius:8px;}
+    #home-traffic .traffic-label{font-size:14px;color:var(--secondary);display:block;}
+    #home-traffic .traffic-number{font-weight:700;font-size:29px;line-height:1.3;display:block;font-variant-numeric:tabular-nums;}
+    #home-traffic .traffic-chart{display:block;width:100%;height:auto;overflow:visible;}
+    #home-traffic .traffic-chart text{fill:var(--secondary);font-size:15px;font-family:inherit;}
+    #home-traffic .traffic-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin:8px 0 0;}
+    #home-traffic .traffic-legend i{display:inline-block;width:19px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;}
+    #home-traffic .traffic-note{font-size:12px;line-height:1.6;color:var(--secondary);margin:12px 0 0;}
+    #home-traffic details{margin-top:10px;font-size:13px;color:var(--secondary);}
+    #home-traffic details summary{cursor:pointer;}
+    #home-traffic table{width:100%;margin-top:8px;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;}
+    #home-traffic th,#home-traffic td{padding:6px;border-bottom:1px solid var(--border);}
+    #home-traffic [hidden]{display:none!important;}
+    @media(max-width:600px){#home-traffic{padding:14px;}#home-traffic .traffic-metric{padding:10px;}#home-traffic .traffic-number{font-size:25px;}#home-traffic .traffic-chart text{font-size:18px;}}
+  </style>
+  <h2 id="home-traffic-title">網站流量統計</h2>
+  <div class="traffic-metrics" aria-live="polite">
+    <div class="traffic-metric"><span class="traffic-label" id="traffic-visitor-label">今日訪客人數</span><strong class="traffic-number" id="traffic-visitors">—</strong></div>
+    <div class="traffic-metric"><span class="traffic-label" id="traffic-view-label">今日文章瀏覽量</span><strong class="traffic-number" id="traffic-views">—</strong></div>
+  </div>
+  <div id="traffic-trend" hidden>
+    <div style="font-size:14px;color:var(--secondary);margin-bottom:8px;">近 7 天流量趨勢</div>
+    <svg class="traffic-chart" id="traffic-chart" viewBox="0 0 600 228" role="img" aria-label="每日訪客及文章瀏覽量折線圖"></svg>
+    <div class="traffic-legend"><span><i style="background:#4384df"></i>訪客人數</span><span><i style="background:#159b83"></i>文章瀏覽量</span></div>
+    <details><summary>查看每日數據</summary><table><thead><tr><th>日期</th><th>訪客人數</th><th>文章瀏覽量</th></tr></thead><tbody id="traffic-table"></tbody></table></details>
+  </div>
+  <p class="traffic-note" id="traffic-status" role="status">正在載入流量統計…</p>
+</section>
+<script type="module">
+  const trafficPanel = document.getElementById('home-traffic');
+  const trafficStatus = document.getElementById('traffic-status');
+  const trafficEndpoint = 'https://script.google.com/macros/s/AKfycbzbFtaVvphUnT-qXiTlXmlwh30FDUhG97EaC9Y9O2pA-XxcxPPiLtiODzjOeI45JA4_uQ/exec';
+  const formatCount = n => n.toLocaleString('zh-TW');
+  function chartNode(name, attrs, text) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key, String(value));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function renderTrend(days) {
+    const svg = document.getElementById('traffic-chart');
+    const left=50, right=578, top=14, bottom=188;
+    const max = Math.max(4, ...days.flatMap(d => [d.visitors,d.articleViews]));
+    const base = 10 ** Math.floor(Math.log10(max/4));
+    const step = ([1,2,5,10].find(k => k*base >= max/4) || 10)*base;
+    const upper = 4*step;
+    const x = i => left + (right-left)*i/6;
+    const y = v => bottom - (bottom-top)*v/upper;
+    svg.replaceChildren();
+    for (let i=0;i<=4;i++) {
+      const value=i*step, yy=y(value);
+      svg.append(chartNode('line',{x1:left,y1:yy,x2:right,y2:yy,stroke:'var(--border)','stroke-width':1}), chartNode('text',{x:left-9,y:yy+5,'text-anchor':'end'},formatCount(value)));
+    }
+    days.forEach((d,i)=>svg.append(chartNode('text',{x:x(i),y:216,'text-anchor':'middle'},d.date.slice(5).replace('-','/'))));
+    [['visitors','#4384df','訪客'],['articleViews','#159b83','文章瀏覽']].forEach(([key,color,label])=>{
+      svg.append(chartNode('polyline',{points:days.map((d,i)=>x(i)+','+y(d[key])).join(' '),fill:'none',stroke:color,'stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));
+      days.forEach((d,i)=>{const dot=chartNode('circle',{cx:x(i),cy:y(d[key]),r:4,fill:color});dot.append(chartNode('title',{},d.date+' '+label+'：'+formatCount(d[key])));svg.append(dot);});
+    });
+    document.getElementById('traffic-table').replaceChildren(...days.map(d=>{const tr=document.createElement('tr');[d.date,formatCount(d.visitors),formatCount(d.articleViews)].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});return tr;}));
+    document.getElementById('traffic-trend').hidden=false;
+  }
+  async function loadTraffic() {
+    try {
+      const response=await fetch(trafficEndpoint,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});
+      const result=await response.json();
+      if(!response.ok || !result.ok || !Array.isArray(result.days) || result.days.length!==7 || !result.days.every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&Number.isSafeInteger(d.visitors)&&d.visitors>=0&&Number.isSafeInteger(d.articleViews)&&d.articleViews>=0))throw new Error('statistics unavailable');
+      const latest=result.days[6];
+      const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+      const parts=Object.fromEntries(now.map(p=>[p.type,p.value]));
+      const today=parts.year+'-'+parts.month+'-'+parts.day;
+      const prefix=latest.date===today?'今日':latest.date.slice(5).replace('-','/')+' ';
+      document.getElementById('traffic-visitor-label').textContent=prefix+'訪客人數';
+      document.getElementById('traffic-view-label').textContent=prefix+'文章瀏覽量';
+      document.getElementById('traffic-visitors').textContent=formatCount(latest.visitors);
+      document.getElementById('traffic-views').textContent=formatCount(latest.articleViews);
+      renderTrend(result.days);
+      const updated=new Date(result.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+      trafficStatus.textContent=(result.stale?'目前顯示上次成功取得的資料；':'')+'更新：'+updated+'（台灣時間）｜GA4 統計可能延遲，非即時人數。'+(result.thresholded?' 部分數據可能受隱私門檻限制。':'');
+    } catch {trafficStatus.textContent='暫時無法取得統計資料，請稍後再試。';}
+  }
+  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();loadTraffic();}},{rootMargin:'200px'});observer.observe(trafficPanel);}else{loadTraffic();}
+</script>
+
 <section id="home-community" style="margin: 30px 0; padding-top: 20px; border-top: 1px solid var(--border);">
   <style>
     #home-community .community-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px;}
